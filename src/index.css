@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+@theme {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-canvas: #eef2f7;
+  --color-line: #dfe6ee;
+  --color-ink: #13233b;
+  --color-muted: #56657a;
+  --color-navy-50: #eaf0f8;
+  --color-navy-300: #a9bdd8;
+  --color-navy-700: #24487a;
+  --color-navy-800: #1b3860;
+  --color-navy-900: #12284a;
+  --color-teal-50: #e6f5f3;
+  --color-teal-300: #6fd3c8;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
+  --color-teal-800: #115e59;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --radius-card: 1.75rem;
+  --shadow-soft: 0 1px 2px rgb(18 40 74 / .04), 0 8px 24px -12px rgb(18 40 74 / .12);
+  --shadow-lift: 0 16px 32px -16px rgb(18 40 74 / .5);
+}
+
+@layer base {
+  html { color-scheme: light; -webkit-tap-highlight-color: transparent; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { @apply bg-canvas font-sans text-ink antialiased; }
+  button, select, input[type='date'] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-teal-600); outline-offset: 2px; }
+  /* 16px mencegah Safari iPhone memperbesar layar saat kolom diketuk. */
+  input, select, textarea { font-size: 16px; }
+}
+
+@layer components {
+  .card { @apply rounded-card bg-white shadow-soft; }
+  .field { @apply block h-12 w-full min-w-0 appearance-none rounded-2xl border border-transparent bg-canvas px-4 text-ink placeholder:text-muted focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/25; }
+}
+
+select.field {
+  padding-right: 2.25rem;
+  background: var(--color-canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2356657a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .75rem center;
+}
+
+dialog.sheet { transition: transform .22s ease-out, opacity .22s ease-out; }
+dialog.sheet::backdrop { background: rgb(11 27 51 / .5); }
+@starting-style { .toast { transform: translateY(-1.5rem); opacity: 0; } }
+.toast { transition: transform .25s ease-out, opacity .25s ease-out; }
+@starting-style { dialog.sheet[open] { transform: translateY(2rem); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
