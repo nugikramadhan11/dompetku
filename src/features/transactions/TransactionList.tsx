@@ -34,13 +34,13 @@ export function TransactionList({ items, walletId }: { items: Transaction[]; wal
           const outgoing = tx.type === 'expense' || (tx.type === 'transfer' && tx.wallet_id === walletId)
           return (
             <li key={tx.id}>
-              <button type="button" onClick={() => openEdit(tx)} className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-navy-50">
-                <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${tx.type === 'income' ? 'bg-teal-50 text-teal-700' : 'bg-navy-50 text-navy-700'}`}><Icon size={19} aria-hidden /></span>
+              <button type="button" onClick={() => openEdit(tx)} className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-yale-tint">
+                <span className={`grid size-11 shrink-0 place-items-center rounded-full ${tx.type === 'income' ? 'bg-teal-tint text-teal' : 'bg-yale-tint text-yale'}`}><Icon size={19} aria-hidden /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{tx.name}</span>
                   <span className="block truncate text-sm text-muted">{[label !== tx.name && label, source].filter(Boolean).join(' · ')}</span>
                 </span>
-                <span className={`shrink-0 font-semibold tabular-nums ${incoming ? 'text-teal-700' : ''}`}>
+                <span className={`shrink-0 font-semibold tabular-nums ${incoming ? 'text-teal' : ''}`}>
                   <span className="sr-only">{typeLabels[tx.type]} </span>
                   {incoming ? '+' : outgoing ? '−' : ''}{formatRupiah(tx.amount)}
                 </span>

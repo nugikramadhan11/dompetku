@@ -21,7 +21,7 @@ export function CategoryBars({ totals, categories }: { totals: CategoryTotal[]; 
               <span className="text-sm text-muted tabular-nums">{Math.round((total / sum) * 100)}%</span>
               <span className="font-semibold tabular-nums">{formatRupiah(total)}</span>
             </div>
-            <div className="h-2.5 rounded-r bg-teal-600" style={{ width: `max(3px, ${(total / max) * 100}%)` }} />
+            <div className="h-2.5 rounded-r-full bg-teal" style={{ width: `max(3px, ${(total / max) * 100}%)` }} />
           </li>
         )
       })}

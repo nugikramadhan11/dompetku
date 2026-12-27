@@ -96,7 +96,7 @@ function Form({ transaction, preset, wallets, categories, onClose, onSaved }: Pr
       {type === 'transfer' ? (
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-xl border border-line p-3 text-center">
           <div><div className="text-sm text-muted">Dari</div><div className="font-semibold">{wallet.name}</div></div>
-          <button type="button" aria-label="Tukar arah transfer" onClick={() => { clearDefaultName(); setWalletId(target.id) }} className="grid size-11 place-items-center rounded-full bg-teal-50 text-teal-700">
+          <button type="button" aria-label="Tukar arah transfer" onClick={() => { clearDefaultName(); setWalletId(target.id) }} className="grid size-11 place-items-center rounded-full bg-teal-tint text-teal">
             <ArrowRight size={20} />
           </button>
           <div><div className="text-sm text-muted">Ke</div><div className="font-semibold">{target.name}</div></div>
@@ -111,13 +111,14 @@ function Form({ transaction, preset, wallets, categories, onClose, onSaved }: Pr
       {needsCategory && (
         <div role="group" aria-label="Kategori">
           <div className="mb-1.5 text-sm font-medium text-muted">Kategori</div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-4 gap-x-1 gap-y-2">
             {options.map((c) => {
               const Icon = categoryIcon(c.icon)
               return (
                 <button key={c.id} type="button" aria-pressed={c.id === categoryId} onClick={() => { clearDefaultName(); setCategoryId(c.id) }}
-                  className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-[15px] aria-pressed:border-teal-700 aria-pressed:bg-teal-50 aria-pressed:font-semibold aria-pressed:text-teal-800">
-                  <Icon size={17} aria-hidden />{c.name}
+                  className="group flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center text-xs font-medium leading-tight aria-pressed:font-bold aria-pressed:text-teal-dark">
+                  <span className="grid size-12 place-items-center rounded-full bg-teal-tint text-teal transition-colors group-aria-pressed:bg-teal group-aria-pressed:text-white"><Icon size={22} aria-hidden /></span>
+                  {c.name}
                 </button>
               )
             })}

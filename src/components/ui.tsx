@@ -2,9 +2,9 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { errorMessage } from '../lib/errors'
 
 const variants = {
-  primary: 'bg-teal-700 text-white hover:bg-teal-800',
-  secondary: 'bg-navy-50 text-navy-900 hover:bg-line',
-  onNavy: 'bg-white/12 text-white hover:bg-white/20',
+  primary: 'grad-button text-white hover:brightness-90',
+  secondary: 'bg-yale-tint text-yale hover:bg-line',
+  onDark: 'bg-white/12 text-white hover:bg-white/20',
   danger: 'bg-danger-soft text-danger hover:bg-danger hover:text-white',
 }
 
@@ -14,7 +14,7 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
   return (
     <button
       type={type}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 font-semibold [&>svg]:shrink-0 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 font-semibold [&>svg]:shrink-0 transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   )
@@ -38,14 +38,14 @@ interface SegmentedProps<T extends string> {
 
 export function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-2xl bg-navy-900/6 p-1">
+    <div role="group" aria-label={label} className="flex rounded-2xl bg-yale/8 p-1">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className="min-h-11 flex-1 rounded-xl px-2 text-[15px] font-medium text-muted transition-colors aria-pressed:bg-white aria-pressed:text-navy-900 aria-pressed:shadow-sm"
+          className="min-h-11 flex-1 rounded-xl px-2 text-[15px] font-medium text-muted transition-colors aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-yale aria-pressed:shadow-sm"
         >
           {option.label}
         </button>
@@ -70,9 +70,11 @@ export function Card({ title, action, children }: { title?: string; action?: Rea
 
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-4 flex min-h-12 items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold tracking-tight">{children}</h1>
-      {action}
+    <header className="band -mb-12 pb-17">
+      <div className="flex min-h-12 items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">{children}</h1>
+        {action}
+      </div>
     </header>
   )
 }
@@ -92,13 +94,13 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function Skeleton({ className }: { className: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-xl bg-navy-50 ${className}`} />
+  return <div aria-hidden className={`animate-pulse rounded-xl bg-yale-tint ${className}`} />
 }
 
 export function Meter({ percent, label }: { percent: number; label: string }) {
   return (
-    <div role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-teal-600/15">
-      <div className="h-full rounded-full bg-teal-600" style={{ width: `${percent}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="h-2 overflow-hidden rounded-full bg-teal/15">
+      <div className="h-full rounded-full grad-button" style={{ width: `${percent}%` }} />
     </div>
   )
 }

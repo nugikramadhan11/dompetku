@@ -1,7 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+import { WelcomeShell } from '../../components/WelcomeShell'
 import { Button, ErrorNote, Field } from '../../components/ui'
-import { APP_NAME, OWNER } from '../../lib/personal'
+import { OWNER } from '../../lib/personal'
 import { supabase } from '../../lib/supabase'
 
 type Mode = 'login' | 'signup' | 'forgot'
@@ -36,13 +37,11 @@ export function AuthPage() {
     },
   })
   const change = (next: Mode) => { setMode(next); setNotice(''); submit.reset() }
-  const link = 'min-h-11 font-semibold text-teal-700'
+  const link = 'min-h-11 font-semibold text-teal'
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
-      <div className="mb-6 flex items-center gap-3"><img src="/icon.svg" alt="" className="size-11 rounded-xl" /><span className="text-xl font-bold">{APP_NAME}</span></div>
-      <form onSubmit={(event: FormEvent) => { event.preventDefault(); if (!submit.isPending) submit.mutate() }} className="card space-y-4 p-5">
-        <h1 className="text-xl font-bold">{copy[mode].title}</h1>
+    <WelcomeShell title={copy[mode].title}>
+      <form onSubmit={(event: FormEvent) => { event.preventDefault(); if (!submit.isPending) submit.mutate() }} className="space-y-4">
         <Field label="Email"><input className="field" type="email" name="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         {mode !== 'forgot' && (
           <Field label={mode === 'signup' ? 'Kata sandi (minimal 8 karakter)' : 'Kata sandi'}>
@@ -51,7 +50,7 @@ export function AuthPage() {
           </Field>
         )}
         <ErrorNote error={submit.error} />
-        {notice && <p role="status" className="rounded-xl bg-teal-50 p-3.5 text-sm text-teal-800">{notice}</p>}
+        {notice && <p role="status" className="rounded-xl bg-teal-tint p-3.5 text-sm text-teal-dark">{notice}</p>}
         <Button type="submit" className="w-full" disabled={submit.isPending}>{submit.isPending ? 'Sebentar…' : copy[mode].submit}</Button>
       </form>
       <div className="mt-3 flex justify-between px-1">
@@ -62,6 +61,6 @@ export function AuthPage() {
           </>
         ) : <button type="button" className={link} onClick={() => change('login')}>Kembali ke halaman masuk</button>}
       </div>
-    </main>
+    </WelcomeShell>
   )
 }

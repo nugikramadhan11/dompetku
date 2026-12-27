@@ -27,11 +27,11 @@ export function AmountInput({ value, onChange, label, large, autoFocus }: Props)
 
   return (
     <div className="relative">
-      <span aria-hidden className={`absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-muted ${large ? 'text-xl' : ''}`}>Rp</span>
+      <span aria-hidden className={`absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-muted ${large ? 'text-2xl' : ''}`}>Rp</span>
       <input
         ref={ref}
         aria-label={label}
-        className={`field ${large ? 'h-16 pl-13 text-3xl font-bold' : 'pl-11'}`}
+        className={`field ${large ? 'h-19 bg-teal-tint pl-15 text-4xl font-bold tracking-tight' : 'pl-11'}`}
         inputMode="numeric"
         autoComplete="off"
         placeholder="0"

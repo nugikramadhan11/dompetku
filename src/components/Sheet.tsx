@@ -22,7 +22,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="px-5 sm:px-6">
         <div className="sticky top-0 z-10 -mx-1 flex items-center justify-between bg-white px-1 py-2.5">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup" className="-mr-2 grid size-11 place-items-center rounded-full text-muted hover:bg-navy-50">
+          <button type="button" onClick={onClose} aria-label="Tutup" className="-mr-2 grid size-11 place-items-center rounded-full text-muted hover:bg-yale-tint">
             <X size={22} />
           </button>
         </div>

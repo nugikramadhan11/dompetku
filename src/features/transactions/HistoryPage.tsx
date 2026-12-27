@@ -20,7 +20,7 @@ export function HistoryPage() {
   return (
     <>
       <PageTitle action={
-        <Button variant="secondary" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
+        <Button variant="onDark" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>
           <SlidersHorizontal size={18} aria-hidden />Filter{active > 0 && ` (${active})`}
         </Button>
       }>Riwayat</PageTitle>
