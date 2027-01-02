@@ -16,6 +16,7 @@ Data demo tersimpan di folder `.demo-data` di komputer ini saja, tidak ikut pind
 
 1. Buat proyek di <https://supabase.com>.
 2. Buka **SQL Editor**, tempel seluruh isi `supabase/migrations/0001_ledger.sql`, lalu **Run** (sekali saja).
+   Lakukan hal yang sama dengan `supabase/migrations/0002_receipts.sql` untuk fitur nota.
 3. Salin `.env.example` menjadi `.env.local`. Isi URL proyek dan *publishable/anon key*. Jangan pakai *secret/service_role key*.
 4. `npm run dev`, buat akun, lalu cocokkan saldo awal.
 5. Setelah akunmu jadi, matikan pendaftaran akun baru di pengaturan **Authentication** Supabase.
@@ -27,7 +28,16 @@ Data demo tersimpan di folder `.demo-data` di komputer ini saja, tidak ikut pind
 2. Di Supabase **Authentication > URL Configuration**, isi *Site URL* dengan alamat hosting itu.
 3. Buka alamatnya di HP, lalu pilih **Tambahkan ke layar utama**.
 
-Aplikasi butuh internet untuk membaca dan mencatat transaksi.
+Setelah pernah dibuka sekali, aplikasi tetap bisa dibuka tanpa internet (perlu HTTPS).
+
+- **Bisa offline:** melihat data terakhir dan mencatat transaksi baru, termasuk foto nota. Catatannya antre di HP dan terkirim otomatis saat ada internet.
+- **Perlu internet:** mengubah dan menghapus transaksi yang sudah terkirim.
+
+## Foto nota
+
+Teks nota dibaca di HP dengan Tesseract (gratis, tanpa API key). Pembacanya (sekitar 5 MB) diunduh sekali di belakang layar saat aplikasi pertama dibuka.
+Hasilnya hanya mengisi formulir; transaksi baru tercatat setelah **Simpan** ditekan.
+Foto diperkecil lalu disimpan di bucket privat `receipts` di Supabase Storage, dan ikut terhapus bila transaksinya dihapus.
 
 ## Aturan perhitungan
 
@@ -55,5 +65,5 @@ tests                 pengujian
 
 ```
 npm test            # perhitungan dan aturan database
-npm run test:e2e    # alur lengkap di Chrome ukuran HP
+npm run test:e2e    # alur lengkap di Chrome ukuran HP; satu bagian saja: npm run test:e2e -- nota
 ```

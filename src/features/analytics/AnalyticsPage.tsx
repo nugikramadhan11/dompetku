@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOnline } from '../../lib/online'
 import { useCategories, useCategoryTotals, useDailyTotals, useFirstRecordDate } from '../../api/hooks'
 import { ExpenseChart } from '../../components/ExpenseChart'
 import { Card, ErrorNote, PageTitle, Segmented, Skeleton } from '../../components/ui'
@@ -26,7 +27,8 @@ export function AnalyticsPage() {
   const byCategory = useCategoryTotals(from, now)
   const categories = useCategories()
   const first = useFirstRecordDate()
-  const error = totals.error ?? byCategory.error ?? categories.error ?? first.error
+  const online = useOnline()
+  const error = !online && totals.data ? null : totals.error ?? byCategory.error ?? categories.error ?? first.error
   const retry = () => { void totals.refetch(); void byCategory.refetch(); void categories.refetch(); void first.refetch() }
 
   if (!totals.data || !categories.data || first.data === undefined) {

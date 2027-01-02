@@ -1,17 +1,24 @@
 import { ArrowRight, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { useCategories, useLedgerMutation, useWallets } from '../../api/hooks'
-import { createTransaction, deleteTransaction, updateTransaction } from '../../api/ledger'
+import { useCategories, useLedgerMutation, useReceipt, useWallets } from '../../api/hooks'
+import { createTransaction, createWithReceipt, deleteTransaction, updateTransaction } from '../../api/ledger'
 import { AmountInput } from '../../components/AmountInput'
 import { categoryIcon } from '../../components/icons'
 import { Sheet } from '../../components/Sheet'
 import { Button, ErrorNote, Field, Segmented, Skeleton } from '../../components/ui'
 import { today } from '../../lib/date'
+import { isNetworkError } from '../../lib/errors'
 import { newId } from '../../lib/id'
 import { effectOn, previewBalance } from '../../lib/ledger'
 import { formatRupiah } from '../../lib/money'
+import { keepPhoto } from '../../lib/photoStore'
 import { useHiddenBalance } from '../../lib/privacy'
+import { enqueue } from '../../lib/queue'
+import type { ParsedReceipt } from '../../lib/receipt'
 import type { Category, EntryType, Transaction, TxInput, Wallet } from '../../lib/types'
+import { useSession } from '../auth/session'
+import { ReceiptCapture, type ReceiptDraft } from '../receipts/ReceiptCapture'
+import { ReceiptView } from '../receipts/ReceiptView'
 import type { Preset } from './editor'
 
 type Props = { onClose: () => void; onSaved: (message: string) => void } & (
@@ -24,6 +31,16 @@ const typeOptions: { value: EntryType; label: string }[] = [
   { value: 'income', label: 'Masuk' },
   { value: 'transfer', label: 'Transfer' },
 ]
+
+/** Batas menunggu sebelum transaksi dipindah ke antrean offline (sinyal ada, internet mati). */
+const SAVE_TIMEOUT = 10_000
+const UPLOAD_TIMEOUT = 30_000
+
+const withTimeout = <T,>(work: Promise<T>, limit: number) => {
+  let timer: ReturnType<typeof setTimeout>
+  return Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), limit) })])
+    .finally(() => clearTimeout(timer))
+}
 
 export function TransactionForm(props: Props) {
   const wallets = useWallets()
@@ -53,7 +70,30 @@ function Form({ transaction, preset, wallets, categories, onClose, onSaved }: Pr
   const [date, setDate] = useState(transaction?.occurred_on ?? today())
   const [confirmDelete, setConfirmDelete] = useState(false)
 
-  const save = useLedgerMutation((input: TxInput) => (transaction ? updateTransaction(id, input) : createTransaction(id, input)))
+  const [draftReceipt, setDraftReceipt] = useState<ReceiptDraft | null>(null)
+  const [scanning, setScanning] = useState(false)
+  const { user } = useSession()
+  const receipt = useReceipt(transaction?.type === 'expense' ? transaction.id : undefined)
+
+  /** Mengembalikan 'queued' bila transaksi baru disimpan di HP dulu karena tidak ada internet. */
+  const save = useLedgerMutation(async (input: TxInput): Promise<'saved' | 'queued'> => {
+    if (transaction) { await updateTransaction(id, input); return 'saved' }
+    const receipt = input.type === 'expense' && draftReceipt
+      ? { photo: draftReceipt.photo, items: draftReceipt.items.map((item) => ({ ...item, name: item.name.trim() })).filter((item) => item.name) }
+      : null
+    try {
+      if (!navigator.onLine) throw new Error('network')
+      await (receipt ? withTimeout(createWithReceipt(user.id, id, input, receipt), UPLOAD_TIMEOUT) : withTimeout(createTransaction(id, input), SAVE_TIMEOUT))
+      return 'saved'
+    } catch (error) {
+      if (!isNetworkError(error)) throw error
+      const short = wallets.find((w) => previewBalance(w, input) < 0 && effectOn(w.id, input) < 0)
+      if (short) throw new Error(`INSUFFICIENT_BALANCE:${short.kind}`)
+      if (receipt) await keepPhoto(id, receipt.photo)
+      enqueue(user.id, { id, input, items: receipt?.items })
+      return 'queued'
+    }
+  })
   const remove = useLedgerMutation(deleteTransaction)
   const { hidden } = useHiddenBalance()
   const busy = save.isPending || remove.isPending
@@ -73,23 +113,35 @@ function Form({ transaction, preset, wallets, categories, onClose, onSaved }: Pr
   }
   const affected = wallets.filter((w) => effectOn(w.id, draft) !== 0 || (transaction && effectOn(w.id, transaction) !== 0))
   const needsCategory = type === 'income' || type === 'expense'
-  const ready = (amount > 0 || type === 'opening') && (!needsCategory || category) && date && date <= today() && draft.name
+  const ready = (amount > 0 || type === 'opening') && (!needsCategory || category) && date && date <= today() && draft.name && !scanning
 
   // Dihitung saat tombol ditekan; tidak menyebut angka bila saldo sedang disembunyikan.
   const savedMessage = hidden ? 'Tersimpan.' : `Tersimpan. ${affected.map((w) => `${w.name} ${formatRupiah(previewBalance(w, draft, transaction))}`).join(', ')}`
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (ready && !busy) save.mutate(draft, { onSuccess: () => { onSaved(savedMessage); onClose() } })
+    if (ready && !busy) save.mutate(draft, { onSuccess: (result) => { onSaved(result === 'queued' ? 'Disimpan di HP. Terkirim otomatis saat ada internet.' : savedMessage); onClose() } })
   }
 
   // Nama bawaan ikut berubah saat tipe/dompet diganti; nama yang diketik sendiri tetap.
   const clearDefaultName = () => { if (name.trim() === fallbackName) setName('') }
 
+  // Hanya mengisi yang benar-benar terbaca; isian lain tidak disentuh.
+  const fillFrom = (parsed: ParsedReceipt) => {
+    if (parsed.total) setAmount(parsed.total)
+    if (parsed.date) setDate(parsed.date)
+    if (parsed.store) setName(parsed.store)
+    const guess = options.find((c) => c.icon === parsed.category)
+    if (guess) setCategoryId(guess.id)
+  }
+
   return (
     <form onSubmit={submit} className="space-y-4">
       {type !== 'opening' && (
         <Segmented label="Jenis transaksi" value={type} options={typeOptions} onChange={(next) => { clearDefaultName(); setType(next) }} />
+      )}
+      {!transaction && type === 'expense' && (
+        <ReceiptCapture draft={draftReceipt} amount={amount} onDraft={setDraftReceipt} onParsed={fillFrom} onBusy={setScanning} />
       )}
       <AmountInput large label="Nominal" value={amount} onChange={setAmount} autoFocus={!transaction} />
 
@@ -138,6 +190,8 @@ function Form({ transaction, preset, wallets, categories, onClose, onSaved }: Pr
         <input className="field" maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
       </Field>
 
+      {receipt.data && <ReceiptView receipt={receipt.data} />}
+
       <div className="sticky bottom-0 -mx-1 space-y-3 border-t border-line bg-white px-1 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
       {affected.length > 0 && (
         <dl className="space-y-1 text-[15px]">
@@ -156,7 +210,7 @@ function Form({ transaction, preset, wallets, categories, onClose, onSaved }: Pr
 
       <div className="flex gap-2">
         {transaction && type !== 'opening' && transaction.type !== 'opening' && (
-          <Button variant="danger" disabled={busy} onClick={() => (confirmDelete ? remove.mutate(id, { onSuccess: () => { onSaved('Transaksi dihapus, saldo sudah dihitung ulang.'); onClose() } }) : setConfirmDelete(true))}>
+          <Button variant="danger" disabled={busy} onClick={() => (confirmDelete ? remove.mutate({ id, photoPath: receipt.data?.photo_path }, { onSuccess: () => { onSaved('Transaksi dihapus, saldo sudah dihitung ulang.'); onClose() } }) : setConfirmDelete(true))}>
             <Trash2 size={18} aria-hidden />{confirmDelete ? 'Yakin hapus?' : 'Hapus'}
           </Button>
         )}

@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import type { AuditEntry, Category, CategoryTotal, DailyTotal, Goal, Transaction, TxInput, TxType, Wallet } from '../lib/types'
+import type { AuditEntry, Category, CategoryTotal, DailyTotal, Goal, Receipt, ReceiptItem, Transaction, TxInput, TxType, Wallet } from '../lib/types'
 
 export const PAGE_SIZE = 30
 
@@ -12,6 +12,8 @@ export interface TxFilters {
 }
 
 async function unwrap<T>(request: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> {
+  // Gagal seketika saat offline; tanpa ini Supabase bisa menunggu 30 detik untuk memperbarui token.
+  if (!navigator.onLine) throw new Error('network')
   const { data, error } = await request
   if (error) throw error
   return data as T
@@ -59,11 +61,41 @@ export async function fetchFirstRecordDate(): Promise<string | null> {
 export const createTransaction = (id: string, input: TxInput) =>
   unwrap<null>(supabase.from('transactions').upsert({ id, ...input }))
 
+/** Untuk antrean offline: bila id-nya sudah tercatat, versi di server yang dipakai. */
+export const sendQueued = (id: string, input: TxInput) =>
+  unwrap<null>(supabase.from('transactions').upsert({ id, ...input }, { ignoreDuplicates: true }))
+
+const photos = () => supabase.storage.from('receipts')
+
+/** Foto diunggah dulu, lalu transaksi dan rincian nota disimpan dalam satu langkah. */
+export async function createWithReceipt(userId: string, id: string, input: TxInput, receipt: { items: ReceiptItem[]; photo: Blob }) {
+  const path = `${userId}/${id}.jpg`
+  await unwrap(photos().upload(path, receipt.photo, { contentType: 'image/jpeg', upsert: true }))
+  const { error } = await supabase.rpc('save_receipt', { p_id: id, p_tx: input, p_items: receipt.items, p_photo_path: path })
+  if (!error) return
+  // `code` berarti server menjawab dan menolak, jadi fotonya tidak dipakai. Tanpa jawaban, mungkin sudah tercatat.
+  if (error.code) await photos().remove([path]).catch(() => undefined)
+  throw error
+}
+
+export async function fetchReceipt(transactionId: string): Promise<Receipt | null> {
+  const rows = await unwrap<Receipt[]>(supabase.from('receipts').select('transaction_id,items,photo_path').eq('transaction_id', transactionId))
+  return rows[0] ?? null
+}
+
+export const fetchReceiptIds = async () =>
+  (await unwrap<{ transaction_id: string }[]>(supabase.from('receipts').select('transaction_id'))).map((r) => r.transaction_id)
+
+export const fetchPhoto = (path: string) => unwrap<Blob>(photos().download(path))
+
 export const updateTransaction = (id: string, input: TxInput) =>
   expectRow(supabase.from('transactions').update(input).eq('id', id).select('id'))
 
-export const deleteTransaction = (id: string) =>
-  expectRow(supabase.from('transactions').delete().eq('id', id).select('id'))
+export async function deleteTransaction({ id, photoPath }: { id: string; photoPath?: string }) {
+  await expectRow(supabase.from('transactions').delete().eq('id', id).select('id'))
+  // Transaksinya sudah terhapus; gagal membuang foto tidak boleh tampak seperti gagal menghapus.
+  if (photoPath) await photos().remove([photoPath]).catch(() => undefined)
+}
 
 export const fetchDailyTotals = (from: string, to: string) =>
   unwrap<DailyTotal[]>(supabase.rpc('daily_totals', { p_from: from, p_to: to }))

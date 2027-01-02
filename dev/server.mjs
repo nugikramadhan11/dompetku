@@ -66,7 +66,7 @@ async function rest(tx, method, table, params, body, prefer) {
     const set = columns.map((c, i) => `${ident(c)} = $${i + 1}`).join(',')
     return rows(`update public.${ident(table)} set ${set}${whereClause(params, values)}${returning}`)
   }
-  const conflict = prefer.includes('merge-duplicates')
+  const conflict = prefer.includes('ignore-duplicates') ? ' on conflict (id) do nothing' : prefer.includes('merge-duplicates')
     ? ` on conflict (id) do update set ${columns.map((c) => `${ident(c)} = excluded.${ident(c)}`).join(',')}` : ''
   return rows(`insert into public.${ident(table)} (${columns.map(ident).join(',')}) values (${columns.map((_, i) => `$${i + 1}`).join(',')})${conflict}${returning}`)
 }
@@ -106,6 +106,23 @@ async function auth(db, action, method, params, body, userId) {
   throw new Error('Fitur ini tidak tersedia di mode demo')
 }
 
+async function storage(tx, method, bucket, name, req, raw) {
+  if (method === 'GET') {
+    const { rows } = await tx.query('select data from storage.objects where bucket_id = $1 and name = $2', [bucket, name])
+    if (!rows.length) throw new Error('Object not found')
+    return Buffer.from(rows[0].data)
+  }
+  if (method === 'DELETE') {
+    await tx.query('delete from storage.objects where bucket_id = $1 and name = any($2)', [bucket, JSON.parse(raw).prefixes])
+    return []
+  }
+  const form = await new Response(raw, { headers: { 'content-type': req.headers['content-type'] } }).formData()
+  const file = [...form.values()].find((value) => typeof value !== 'string')
+  await tx.query(`insert into storage.objects values ($1, $2, $3)
+    on conflict (bucket_id, name) do update set data = excluded.data`, [bucket, name, new Uint8Array(await file.arrayBuffer())])
+  return { Id: name, Key: `${bucket}/${name}` }
+}
+
 export async function startServer({ port = 0, dataDir } = {}) {
   const db = await openDatabase(dataDir)
   const server = createServer(async (req, res) => {
@@ -114,19 +131,26 @@ export async function startServer({ port = 0, dataDir } = {}) {
       res.end(data == null ? undefined : JSON.stringify(data))
     }
     try {
-      let text = ''
-      for await (const chunk of req) text += chunk
-      const body = text ? JSON.parse(text) : {}
+      const chunks = []
+      for await (const chunk of req) chunks.push(chunk)
+      const raw = Buffer.concat(chunks)
       const url = new URL(req.url, 'http://localhost')
-      const [, area, , name, fn] = url.pathname.split('/')
+      const [, area, , name, fn, ...path] = url.pathname.split('/')
       const payload = (req.headers.authorization ?? '').split('.')[1]
       const userId = payload ? JSON.parse(Buffer.from(payload, 'base64url')).sub : null
+      if (area === 'storage') {
+        const found = await asUser(db, userId, (tx) => storage(tx, req.method, fn, path.join('/'), req, raw))
+        if (!Buffer.isBuffer(found)) return reply(200, found)
+        res.writeHead(200, { 'content-type': 'image/jpeg' })
+        return void res.end(found)
+      }
+      const body = raw.length ? JSON.parse(raw.toString()) : {}
       if (area === 'auth') return reply(200, await auth(db, name, req.method, url.searchParams, body, userId))
       const data = await asUser(db, userId, async (tx) => {
         if (name !== 'rpc') return rest(tx, req.method, name, url.searchParams, body, req.headers.prefer ?? '')
         const args = Object.keys(body)
         const call = `public.${ident(fn)}(${args.map((a, i) => `${ident(a)} => $${i + 1}`).join(',')})`
-        if (fn === 'initialize_ledger') return void (await tx.query(`select ${call}`, Object.values(body)))
+        if (fn === 'initialize_ledger' || fn === 'save_receipt') return void (await tx.query(`select ${call}`, Object.values(body)))
         return JSON.parse((await tx.query(`select coalesce(json_agg(q), '[]')::text as j from ${call} q`, Object.values(body))).rows[0].j)
       })
       reply(data === undefined ? 204 : 200, data)

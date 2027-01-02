@@ -58,4 +58,55 @@ dialog.sheet::backdrop { background: rgb(31 59 79 / .6); }
 @starting-style { .toast { transform: translateY(-1.5rem); opacity: 0; } }
 .toast { transition: transform .25s ease-out, opacity .25s ease-out; }
 @starting-style { dialog.sheet[open] { transform: translateY(2rem); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Foto nota sedang dibaca: garis bergerak naik-turun di atas foto. */
+.scan-line { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 42%, rgb(79 138 140 / .75) 50%, transparent 58%); animation: scan 1.6s ease-in-out infinite alternate; }
+@keyframes scan { from { transform: translateY(-48%); } to { transform: translateY(48%); } }
+@starting-style { .offline-note { transform: translateY(1rem); opacity: 0; } }
+.offline-note { transition: transform .25s ease-out, opacity .25s ease-out; }
+
+/* ---------- Perpindahan halaman ----------
+   Navigasi diam di tempat, hanya isi halaman yang bergerak. Arahnya dari usePageMotion (Layout.tsx).
+   Browser tanpa View Transitions langsung berpindah seperti biasa. */
+.bottom-nav { view-transition-name: bottom-nav; }
+.side-nav { view-transition-name: side-nav; }
+[aria-current='page'] > .tab-mark { view-transition-name: tab-mark; }
+.offline-note { view-transition-name: offline-note; }
+/* Di atas penanda tab, supaya garisnya lewat di belakang tombol +. */
+.add-button { view-transition-name: add-button; }
+::view-transition-group(add-button) { z-index: 1; }
+
+::view-transition { background: var(--color-canvas); }
+::view-transition-group(*) { animation-duration: .34s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: .34s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); animation-fill-mode: both; }
+::view-transition-old(bottom-nav), ::view-transition-old(side-nav) { display: none; }
+::view-transition-new(bottom-nav), ::view-transition-new(side-nav) { animation: none; }
+
+[data-motion='next']::view-transition-old(root) { animation-name: to-left; }
+[data-motion='next']::view-transition-new(root) { animation-name: from-right; }
+[data-motion='prev']::view-transition-old(root) { animation-name: to-right; }
+[data-motion='prev']::view-transition-new(root) { animation-name: from-left; }
+/* Halaman dalam menutupi halaman sebelumnya, lalu tersingkap lagi saat kembali. */
+[data-motion='push']::view-transition-old(root) { animation-name: recede; }
+[data-motion='push']::view-transition-new(root) { animation-name: from-right; box-shadow: 0 0 40px rgb(31 59 79 / .35); }
+[data-motion='pop']::view-transition-old(root) { animation-name: to-right; z-index: 1; box-shadow: 0 0 40px rgb(31 59 79 / .35); }
+[data-motion='pop']::view-transition-new(root) { animation-name: unrecede; }
+
+@keyframes to-left { to { transform: translateX(-100%); } }
+@keyframes to-right { to { transform: translateX(100%); } }
+@keyframes from-left { from { transform: translateX(-100%); } }
+@keyframes from-right { from { transform: translateX(100%); } }
+@keyframes recede { to { transform: translateX(-28%); filter: brightness(.8); } }
+@keyframes unrecede { from { transform: translateX(-28%); filter: brightness(.8); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Layar lebar: geser selebar layar terlalu ramai, cukup memudar halus. */
+@media (width >= 64rem) {
+  :root[data-motion]::view-transition-old(root) { animation-name: fade-out; animation-duration: .12s; box-shadow: none; }
+  :root[data-motion]::view-transition-new(root) { animation-name: rise-in; animation-duration: .28s; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

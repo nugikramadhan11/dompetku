@@ -1,5 +1,5 @@
-import { ArrowLeftRight, Flag } from 'lucide-react'
-import { useCategories, useWallets } from '../../api/hooks'
+import { ArrowLeftRight, Flag, ReceiptText } from 'lucide-react'
+import { useCategories, useReceiptIds, useWallets } from '../../api/hooks'
 import { categoryIcon } from '../../components/icons'
 import { formatDayHeading } from '../../lib/date'
 import { formatRupiah } from '../../lib/money'
@@ -16,6 +16,7 @@ export function TransactionList({ items, walletId }: { items: Transaction[]; wal
   const { openEdit } = useEditor()
   const wallets = new Map(useWallets().data?.map((w) => [w.id, w.name]))
   const categories = new Map(useCategories().data?.map((c) => [c.id, c]))
+  const receipts = new Set(useReceiptIds().data)
   const days = new Map<string, Transaction[]>()
   for (const item of items) days.set(item.occurred_on, [...(days.get(item.occurred_on) ?? []), item])
 
@@ -37,7 +38,7 @@ export function TransactionList({ items, walletId }: { items: Transaction[]; wal
               <button type="button" onClick={() => openEdit(tx)} className="-mx-2 flex min-h-16 w-[calc(100%+1rem)] items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-yale-tint">
                 <span className={`grid size-11 shrink-0 place-items-center rounded-full ${tx.type === 'income' ? 'bg-teal-tint text-teal' : 'bg-yale-tint text-yale'}`}><Icon size={19} aria-hidden /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{tx.name}</span>
+                  <span className="flex items-center gap-1.5 font-medium"><span className="truncate">{tx.name}</span>{receipts.has(tx.id) && <ReceiptText size={15} className="shrink-0 text-teal" role="img" aria-label="Ada nota" />}</span>
                   <span className="block truncate text-sm text-muted">{[label !== tx.name && label, source].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span className={`shrink-0 font-semibold tabular-nums ${incoming ? 'text-teal' : ''}`}>

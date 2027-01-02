@@ -4,6 +4,7 @@ import { useCategories, useTransactions, useWallets } from '../../api/hooks'
 import type { TxFilters } from '../../api/ledger'
 import { Button, Card, Empty, ErrorNote, Field, PageTitle, Skeleton } from '../../components/ui'
 import type { TxType } from '../../lib/types'
+import { PendingList } from './PendingList'
 import { TransactionList, typeLabels } from './TransactionList'
 
 export function HistoryPage() {
@@ -59,6 +60,7 @@ export function HistoryPage() {
             {active > 0 && <Button variant="secondary" className="col-span-full" onClick={() => setFilters({})}>Hapus semua filter</Button>}
           </div>
         )}
+        <PendingList />
         <Card>
           {list.isPending ? <Skeleton className="h-72" />
             : list.error && !items.length ? <ErrorNote error={list.error} onRetry={() => void list.refetch()} />

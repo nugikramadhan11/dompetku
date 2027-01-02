@@ -8,6 +8,8 @@ import { dayBuckets, fillBuckets, sumRange } from '../../lib/analytics'
 import { addDays, formatDay, startOfMonth, today } from '../../lib/date'
 import { formatRupiah } from '../../lib/money'
 import { greeting, HABIT_DAYS, OWNER, spendingNote } from '../../lib/personal'
+import { useOnline } from '../../lib/online'
+import { PendingList } from '../transactions/PendingList'
 import { useEditor } from '../transactions/editor'
 import { TransactionList } from '../transactions/TransactionList'
 
@@ -33,7 +35,9 @@ export function DashboardPage() {
   const total = wallets.data?.reduce((sum, w) => sum + w.balance, 0)
   const month = totals.data && sumRange(totals.data, monthStart, now)
   const show = (value: number | undefined) => (value === undefined ? '…' : formatRupiah(value))
-  const error = wallets.error ?? totals.error ?? recent.error ?? first.error
+  const online = useOnline()
+  // Saat offline, data terakhir tetap tampil dan keterangannya sudah ada di Layout.
+  const error = !online && wallets.data ? null : wallets.error ?? totals.error ?? recent.error ?? first.error
   const retry = () => { void wallets.refetch(); void totals.refetch(); void recent.refetch(); void first.refetch() }
 
   return (
@@ -41,7 +45,7 @@ export function DashboardPage() {
       <header className="band pb-20">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-lg font-semibold">{greeting()}, {OWNER}</h1>
-          <Link to="/pengaturan" aria-label="Pengaturan" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-yale lg:hidden">{OWNER[0]}</Link>
+          <Link viewTransition to="/pengaturan" aria-label="Pengaturan" className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-yale lg:hidden">{OWNER[0]}</Link>
         </div>
         <div className="mt-5 flex items-end justify-between gap-3">
           <div className="min-w-0">
@@ -63,13 +67,14 @@ export function DashboardPage() {
             <span className={actionIcon}><Icon size={24} aria-hidden /></span>{label}
           </button>
         ))}
-        <Link to="/tabungan" className={actionClass}>
+        <Link viewTransition to="/tabungan" className={actionClass}>
           <span className={actionIcon}><Target size={24} aria-hidden /></span>Target
         </Link>
       </div>
 
       {error && <ErrorNote error={error} onRetry={retry} />}
-      <Link to="/analisis" className="flex min-h-14 items-center gap-3 rounded-2xl grad-note px-4 py-3 text-[15px] font-medium text-teal-dark">
+      <PendingList />
+      <Link viewTransition to="/analisis" className="flex min-h-14 items-center gap-3 rounded-2xl grad-note px-4 py-3 text-[15px] font-medium text-teal-dark">
         <span className="min-w-0 flex-1 text-pretty">{totals.data && first.data !== undefined ? spendingNote(totals.data, now, first.data) : '…'}</span>
         <ChevronRight size={19} className="shrink-0" aria-hidden />
       </Link>
@@ -82,11 +87,11 @@ export function DashboardPage() {
               <div><dt className="flex items-center gap-1 text-sm text-muted"><ArrowUpRight size={16} aria-hidden />Pengeluaran</dt><dd className="text-lg font-semibold">{show(month?.expense)}</dd></div>
             </dl>
           </Card>
-          <Card title="Transaksi terbaru" action={<Link to="/riwayat" className="py-2 text-sm font-semibold text-teal">Lihat semua</Link>}>
+          <Card title="Transaksi terbaru" action={<Link viewTransition to="/riwayat" className="py-2 text-sm font-semibold text-teal">Lihat semua</Link>}>
             {recent.data ? (recent.data.length ? <TransactionList items={recent.data} /> : <Empty>Belum ada transaksi.</Empty>) : <Skeleton className="h-72" />}
           </Card>
         </div>
-        <Card title="Pengeluaran 7 hari terakhir" action={<Link to="/analisis" className="py-2 text-sm font-semibold text-teal">Analisis</Link>}>
+        <Card title="Pengeluaran 7 hari terakhir" action={<Link viewTransition to="/analisis" className="py-2 text-sm font-semibold text-teal">Analisis</Link>}>
           {totals.data ? <ExpenseChart buckets={fillBuckets(dayBuckets(now, 7), totals.data)} /> : <Skeleton className="h-48" />}
         </Card>
       </div>

@@ -18,7 +18,7 @@ export function WalletsPage() {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {wallets.data.map((wallet) => (
               <WalletCard key={wallet.id} kind={wallet.kind} label={wallet.name} value={wallet.balance} action={wallet.kind === 'savings' && (
-                <Link to="/tabungan" className="-my-2 flex min-h-11 items-center text-sm font-semibold">Target & riwayat<ChevronRight size={17} aria-hidden /></Link>
+                <Link viewTransition to="/tabungan" className="-my-2 flex min-h-11 items-center text-sm font-semibold">Target & riwayat<ChevronRight size={17} aria-hidden /></Link>
               )}>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="onDark" onClick={() => openNew({ type: 'income', wallet: wallet.kind })}>Catat masuk</Button>

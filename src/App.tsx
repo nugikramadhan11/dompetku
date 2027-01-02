@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { useWallets } from './api/hooks'
+import { SyncProvider } from './api/sync'
 import { Layout } from './components/Layout'
 import { ErrorNote, Skeleton } from './components/ui'
 import { AnalyticsPage } from './features/analytics/AnalyticsPage'
@@ -47,5 +48,5 @@ export function App() {
       </main>
     )
   }
-  return <SessionGate><Ledger /></SessionGate>
+  return <SessionGate><SyncProvider><Ledger /></SyncProvider></SessionGate>
 }

@@ -35,6 +35,19 @@ export interface Transaction extends TxInput {
   updated_at: string
 }
 
+export interface ReceiptItem {
+  name: string
+  qty: number
+  /** Total baris (sudah dikali jumlah). */
+  amount: number
+}
+
+export interface Receipt {
+  transaction_id: string
+  items: ReceiptItem[]
+  photo_path: string
+}
+
 export interface Goal {
   id: string
   name: string

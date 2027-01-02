@@ -168,3 +168,33 @@ describe('keamanan', () => {
     expect((await db.query('select count(*)::int as n from transactions where user_id = $1', [user])).rows[0].n).toBe(0)
   })
 })
+
+describe('nota', () => {
+  const id = '11111111-1111-4111-8111-111111111111'
+  const save = (amount: number, uid = user) => run('select save_receipt($1, $2, $3, $4)', [
+    id, { amount, wallet_id: w.daily, category_id: cat.expense, name: 'Warung', description: '', occurred_on: DAY },
+    JSON.stringify([{ name: 'Nasi', qty: 1, amount }]), `${uid}/${id}.jpg`], uid)
+
+  it('tersimpan bersama transaksinya, dan aman diulang', async () => {
+    await save(20_000); await save(20_000)
+    expect(await balances()).toEqual({ savings: 4_000_000, daily: 680_000 })
+    expect((await run('select items from receipts'))[0].items).toEqual([{ name: 'Nasi', qty: 1, amount: 20_000 }])
+    await run('delete from transactions where id = $1', [id])
+    expect(await run('select * from receipts')).toEqual([])
+  })
+  it('batal seluruhnya bila saldo kurang', async () => {
+    await expect(save(700_001)).rejects.toThrow('INSUFFICIENT_BALANCE:daily')
+    expect(await run('select * from receipts')).toEqual([])
+  })
+  it('nota dan foto orang lain tidak bisa dibaca atau ditulis', async () => {
+    await save(20_000)
+    const photo = (owner: string, uid: string) => run(`insert into storage.objects values ('receipts', $1, 'x')`, [`${owner}/a.jpg`], uid)
+    await photo(user, user)
+    const other = await newUser()
+    expect(await run('select * from receipts', [], other)).toEqual([])
+    expect(await run('select * from storage.objects', [], other)).toEqual([])
+    await expect(photo(user, other)).rejects.toThrow('row-level security')
+    await expect(run('insert into receipts (transaction_id, photo_path) values ($1, $2)', [id, 'x'], other)).rejects.toThrow()
+    await run('delete from transactions where id = $1', [id])
+  })
+})
